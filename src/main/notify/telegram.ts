@@ -190,8 +190,7 @@ export class TelegramNotifier implements Notifier {
           'HTML',
           false,
           input.silent === true,
-          input.topic.url,
-          input.topic.url
+          input.topic
         )
       )
       input.report?.(this.id, true)
@@ -246,17 +245,31 @@ export class TelegramNotifier implements Notifier {
    * @param parseMode 'HTML'（命中/测试消息与 sendRaw 的富文本形态）或 null
    *   （sendRaw 纯文本，不带 parse_mode）
    * @param disablePreview true 时禁用链接预览（sendRaw 报告形态；命中/测试恒开预览）
-   * @param previewUrl 命中帖显式锁定预览目标，避免正文靠前的作者主页链接抢占预览。
-   * @param topicUrl 命中帖附「打开原帖」单按钮；Telegram 将单按钮行自然铺满消息宽度。
+   * @param topic 命中帖用于锁定预览目标及生成跳转按钮。
    */
   private async deliver(
     text: string,
     parseMode: 'HTML' | null,
     disablePreview = false,
     silent = false,
-    previewUrl?: string,
-    topicUrl?: string
+    topic?: Topic
   ): Promise<void> {
+    const previewUrl = topic?.url
+    // Bot API 只支持预设样式，实际色值由 Telegram 客户端主题决定。
+    const buttons = previewUrl ? [{ text: '打开原帖', url: previewUrl, style: 'primary' }] : []
+    // Telegram 不接受自定义 scheme，默认通过项目的 GitHub Pages 唤起 App。
+    const page = process.env.FW_NODEDOCK_PAGE ?? 'https://deradream.github.io/ForumWatch/nodedock.html'
+    if (page && topic && /^https:\/\/(www\.)?nodeseek\.com\/post-/.test(topic.url) && /^\d+$/.test(topic.id)) {
+      try {
+        const link = new URL(page)
+        if (link.protocol === 'https:' && !link.username && !link.password) {
+          link.hash = topic.id
+          buttons.push({ text: '从nodedock打开', url: link.href, style: 'primary' })
+        }
+      } catch {
+        // 唤起页配置有误时仍发送原帖按钮。
+      }
+    }
     const cfg = this.getConfig()
     if (!cfg.botToken || !cfg.chatId) {
       throw new TelegramError('telegram not configured')
@@ -277,13 +290,7 @@ export class TelegramNotifier implements Notifier {
           is_disabled: disablePreview,
           ...(!disablePreview && typeof previewUrl === 'string' && previewUrl !== '' ? { url: previewUrl } : {})
         },
-        ...(typeof topicUrl === 'string' && topicUrl !== ''
-          ? {
-              reply_markup: {
-                inline_keyboard: [[{ text: '打开原帖', url: topicUrl }]]
-              }
-            }
-          : {})
+        ...(buttons.length ? { reply_markup: { inline_keyboard: [buttons] } } : {})
       })
     }
 

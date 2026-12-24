@@ -86,6 +86,10 @@ docker run -d --name forumwatch \
 
 <sub>去向页：每条帖子的处置都有交代——未命中 / 排除词否决 / 评分不足 / 重复限频等 7 组原因的分布条与逐条解释，点分布段即可过滤。</sub>
 
+### Telegram 从 NodeDock 打开（可选）
+
+NodeSeek 推送默认显示「从nodedock打开」按钮，通过项目的 GitHub Pages 中转，无需配置。可将 [docs/nodedock.html](docs/nodedock.html) 自行部署并设置 `FW_NODEDOCK_PAGE` 覆盖地址，设为空字符串则隐藏按钮。页面尝试打开 `nodedock://topic/帖子ID`，需要已安装的 App 支持此路由。Telegram 内置浏览器或 iOS 可能要求再次点击或确认。
+
 ## ❓ 常见问题
 
 **收不到推送？** 点设置页的「发送测试消息」：收不到 → 检查关键词是否命中过标题、bot 是否被你先发过消息、代理配置（大陆网络见下一条）；「历史命中」里每条记录都带送达明细。更细的排查矩阵见 [深度文档](docs/usage.md#故障排查矩阵)。

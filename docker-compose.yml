@@ -18,6 +18,8 @@ services:
       # 也可用环境变量快速注入 Telegram 凭据(不落盘,优先级高于配置文件):
       # NSM_BOT_TOKEN: "123456:ABC..."
       # NSM_CHAT_ID: "10086"
+      # 可选：覆盖默认 GitHub Pages 中转页，设为空字符串则隐藏 NodeDock 按钮。
+      # FW_NODEDOCK_PAGE: "https://example.org/nodedock.html"
     volumes:
       - fw-data:/data
     # 仅供 WUD 精确识别本服务：追踪 latest 的镜像摘要变化，并只允许其 Compose 更新器操作本服务。

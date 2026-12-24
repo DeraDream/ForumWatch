@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>从 NodeDock 打开</title>
+<style>
+  body { font: 17px system-ui; text-align: center; margin: 20vh 1rem; color-scheme: light dark; background: Canvas; color: CanvasText }
+  #app { display: inline-block; background: #075ecc; color: white; padding: .8rem 1.5rem; border-radius: .8rem; text-decoration: none }
+</style>
+<main hidden>
+  <a id="app">从 NodeDock 打开</a>
+  <p>若未自动跳转，请点上方按钮或在 Safari 中打开此页。</p>
+  <a id="web">查看 NodeSeek 原帖</a>
+</main>
+<p id="error">缺少有效的帖子 ID 或浏览器未启用 JavaScript。</p>
+<script>
+  const id = location.hash.slice(1)
+  if (/^\d+$/.test(id)) {
+    const target = `nodedock://topic/${id}`
+    document.querySelector('#app').href = target
+    document.querySelector('#web').href = `https://www.nodeseek.com/post-${id}-1`
+    document.querySelector('#error').hidden = true
+    document.querySelector('main').hidden = false
+    location.href = target
+  }
+</script>
+</html>

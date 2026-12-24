@@ -2,7 +2,7 @@
  * TelegramNotifier 单测：post/now/sleep 全部注入 mock，零网络、零真实等待。
  */
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { HttpResponse, HttpRequestInit, FetchLike } from '../net/http-types'
 import type { TelegramConfig, Topic } from '@shared/types'
 import { escapeHtml, formatHitMessage, TelegramError, TelegramNotifier } from './telegram'
@@ -237,7 +237,20 @@ describe('formatHitMessage', () => {
 })
 
 describe('TelegramNotifier', () => {
+  afterEach(() => { vi.unstubAllEnvs() })
+
+  it('NodeDock 唤起页使用帖子 ID，保留原帖按钮', async () => {
+    vi.stubEnv('FW_NODEDOCK_PAGE', 'https://example.org/open.html')
+    const h = makeHarness(() => okRes)
+    await h.notifier.sendHit({ topic, matchedKeywords: [] })
+    expect(JSON.parse(h.calls[0]?.init?.body ?? '{}').reply_markup.inline_keyboard).toEqual([[
+      { text: '打开原帖', url: topic.url, style: 'primary' },
+      { text: '从nodedock打开', url: 'https://example.org/open.html#936634', style: 'primary' }
+    ]])
+  })
+
   it('sendHit 成功：URL 带 token，JSON body 字段齐全，保留链接预览', async () => {
+    vi.stubEnv('FW_NODEDOCK_PAGE', undefined)
     const h = makeHarness(() => okRes)
     await h.notifier.sendHit({ topic, matchedKeywords: ['冰箱'] })
 
@@ -259,7 +272,10 @@ describe('TelegramNotifier', () => {
     expect(body.link_preview_options).toEqual({ is_disabled: false, url: topic.url })
     // 单个 inline keyboard 按钮独占一行，Telegram 客户端会将其铺满卡片宽度。
     expect(body.reply_markup).toEqual({
-      inline_keyboard: [[{ text: '打开原帖', url: topic.url }]]
+      inline_keyboard: [[
+        { text: '打开原帖', url: topic.url, style: 'primary' },
+        { text: '从nodedock打开', url: 'https://deradream.github.io/ForumWatch/nodedock.html#936634', style: 'primary' }
+      ]]
     })
     expect(h.sleeps).toEqual([]) // 首条不等待
   })
