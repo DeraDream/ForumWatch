@@ -68,7 +68,11 @@ function makeHarness(
     id: 'telegram',
     post,
     getConfig: () => cfg,
-    isNodeSeek: (id) => id === 'nodeseek',
+    getSource: (id) => {
+      if (id === 'nodeseek' || id === 'v2ex') return { id, type: id, enabled: true }
+      const host = id === 'rss-nodeseek-com' ? 'www.nodeseek.com' : 'sb.sb'
+      return { id, type: 'rss', enabled: true, url: `https://${host}/rss` }
+    },
     now: () => clock,
     sleep: async (ms) => {
       sleeps.push(ms)
@@ -240,7 +244,18 @@ describe('formatHitMessage', () => {
 describe('TelegramNotifier', () => {
   afterEach(() => { vi.unstubAllEnvs() })
 
-  it.each(['rss', 'v2ex'])('%s 即使指向 NodeSeek 也只显示原帖按钮', async (sourceId) => {
+  it('NodeSeek RSS 从原帖链接提取 ID，不使用 RSS GUID 或页码', async () => {
+    vi.stubEnv('FW_NODEDOCK_PAGE', undefined)
+    const h = makeHarness(() => okRes)
+    const url = 'https://www.nodeseek.com/post-1153680-2?from=rss'
+    await h.notifier.sendHit({ topic: { ...topic, sourceId: 'rss-nodeseek-com', id: url, url }, matchedKeywords: [] })
+    expect(JSON.parse(h.calls[0]?.init?.body ?? '{}').reply_markup.inline_keyboard).toEqual([[
+      { text: '打开原帖', url, style: 'primary' },
+      { text: '从nodedock打开', url: 'https://go.yforward7.top/topic/1153680', style: 'primary' }
+    ]])
+  })
+
+  it.each(['sb-sb', 'v2ex'])('%s 即使指向 NodeSeek 也只显示原帖按钮', async (sourceId) => {
     const h = makeHarness(() => okRes)
     await h.notifier.sendHit({ topic: { ...topic, sourceId }, matchedKeywords: [] })
     expect(JSON.parse(h.calls[0]?.init?.body ?? '{}').reply_markup.inline_keyboard).toEqual([[

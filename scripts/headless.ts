@@ -383,7 +383,7 @@ async function main(): Promise<number | null> {
       if (ch.type === 'telegram') {
         out.push(
           new TelegramNotifier({
-            isNodeSeek: (id) => getEffective().sources.some((s) => s.id === id && s.type === 'nodeseek'),
+            getSource: (id) => getEffective().sources.find((s) => s.id === id),
             id: ch.id,
             post: (url, init) => clients.tg.post(url, init),
             getConfig: () => {

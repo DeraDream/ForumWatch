@@ -88,7 +88,7 @@ docker run -d --name forumwatch \
 
 ### Telegram 从 NodeDock 打开（可选）
 
-仅 NodeSeek 来源的推送显示「从nodedock打开」按钮，默认链接为 `https://go.yforward7.top/topic/帖子ID`，无需配置。可将 [docs/nodedock.html](docs/nodedock.html) 自行部署并设置 `FW_NODEDOCK_PAGE` 覆盖地址，设为空字符串则隐藏按钮。页面尝试打开 `nodedock://topic/帖子ID`，需要已安装的 App 支持此路由。Telegram 内置浏览器或 iOS 可能要求再次点击或确认。
+仅 NodeSeek 内置源及 NodeSeek 官方 RSS 的原帖推送显示「从nodedock打开」按钮，默认链接为 `https://go.yforward7.top/topic/帖子ID`，无需配置。可将 [docs/nodedock.html](docs/nodedock.html) 自行部署并设置 `FW_NODEDOCK_PAGE` 覆盖地址，设为空字符串则隐藏按钮。页面尝试打开 `nodedock://topic/帖子ID`，需要已安装的 App 支持此路由。Telegram 内置浏览器或 iOS 可能要求再次点击或确认。
 
 ## ❓ 常见问题
 

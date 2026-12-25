@@ -19,9 +19,24 @@
  */
 
 import type { FetchLike, HttpResponse, HttpRequestInit } from '../net/http-types'
-import type { TelegramConfig, Topic } from '@shared/types'
+import type { SourceConfig, TelegramConfig, Topic } from '@shared/types'
+import { isHostAllowed, SOURCE_DOMAINS } from '../monitor/sources/registry'
 import { scrubSecret } from '../ai/provider'
 import type { HitMessageInput, Notifier, RawMessageOptions } from './types'
+
+function nodeDockId(topic: Topic, source?: SourceConfig): string | undefined {
+  if (source?.type === 'nodeseek') return /^\d+$/.test(topic.id) ? topic.id : undefined
+  if (source?.type !== 'rss') return
+  // RSS 的 id 可能是完整 GUID。只解析本站订阅的原帖路径，不改变去重键。
+  try {
+    const post = new URL(topic.url)
+    if (!isHostAllowed(new URL(source.url).hostname, SOURCE_DOMAINS.nodeseek) ||
+        !isHostAllowed(post.hostname, SOURCE_DOMAINS.nodeseek)) return
+    return /^\/post-(\d+)(?:-\d+)?\/?$/.exec(post.pathname)?.[1]
+  } catch {
+    return undefined
+  }
+}
 
 export class TelegramError extends Error {
   constructor(
@@ -46,7 +61,7 @@ export interface TelegramDeps {
    * （headless/测试快照）直接传 `() => ({ botToken, chatId })` 包装。
    */
   getConfig: () => TelegramConfig
-  isNodeSeek: (sourceId: string) => boolean
+  getSource: (sourceId: string) => SourceConfig | undefined
   /** 测试注入假时钟；默认 Date.now */
   now?: () => number
   /** 测试注入假 sleep；默认真睡 setTimeout */
@@ -155,7 +170,7 @@ export class TelegramNotifier implements Notifier {
   readonly id: string
   private readonly post: FetchLike
   private readonly getConfig: () => TelegramConfig
-  private readonly isNodeSeek: TelegramDeps['isNodeSeek']
+  private readonly getSource: TelegramDeps['getSource']
   private readonly now: () => number
   private readonly sleep: (ms: number) => Promise<void>
   /** 串行队列尾部（永远是已 settle 的 promise），保证发送严格排队 */
@@ -166,7 +181,7 @@ export class TelegramNotifier implements Notifier {
     this.id = deps.id
     this.post = deps.post
     this.getConfig = deps.getConfig
-    this.isNodeSeek = deps.isNodeSeek
+    this.getSource = deps.getSource
     this.now = deps.now ?? (() => Date.now())
     this.sleep =
       deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
@@ -262,12 +277,13 @@ export class TelegramNotifier implements Notifier {
     const buttons = previewUrl ? [{ text: '打开原帖', url: previewUrl, style: 'primary' }] : []
     // 按来源类型判断，避免给转载 NodeSeek 链接的 RSS 推送添加按钮。
     const page = process.env.FW_NODEDOCK_PAGE
-    if (page !== '' && topic && this.isNodeSeek(topic.sourceId) && /^\d+$/.test(topic.id)) {
+    const postId = topic && nodeDockId(topic, this.getSource(topic.sourceId))
+    if (page !== '' && postId) {
       try {
-        const link = new URL(page ?? `https://go.yforward7.top/topic/${topic.id}`)
+        const link = new URL(page ?? `https://go.yforward7.top/topic/${postId}`)
         if (link.protocol === 'https:' && !link.username && !link.password) {
           // 兼容旧版自托管中转页的 #帖子ID 格式。
-          if (page) link.hash = topic.id
+          if (page) link.hash = postId
           buttons.push({ text: '从nodedock打开', url: link.href, style: 'primary' })
         }
       } catch {

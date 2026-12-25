@@ -659,7 +659,7 @@ export class DesktopRuntime {
       if (ch.type === 'telegram') {
         out.push(
           new TelegramNotifier({
-            isNodeSeek: (id) => this.store.get().sources.some((s) => s.id === id && s.type === 'nodeseek'),
+            getSource: (id) => this.store.get().sources.find((s) => s.id === id),
             id: ch.id,
             post: (url, init) => this.tgClient.post(url, init),
             getConfig: () => {

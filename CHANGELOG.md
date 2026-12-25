@@ -6,6 +6,11 @@
 
 格式约定：`## [vX.Y.Z] - YYYY-MM-DD`，新增/改进/修复分组，面向使用者而非开发者。
 
+## [v0.11.16] - 2026-12-25
+
+- 修复 NodeSeek 官方 RSS 推送缺少「从nodedock打开」按钮的问题。从原帖链接提取帖子 ID，避免误用 RSS GUID 或页码。
+- 内置 NodeSeek 源继续显示两个按钮，其他网站的推送仍只显示「打开原帖」。
+
 ## [v0.11.15] - 2026-12-25
 
 - Telegram「从nodedock打开」按钮默认使用 `https://go.yforward7.top/topic/帖子ID`，帖子 ID 随推送动态生成。
