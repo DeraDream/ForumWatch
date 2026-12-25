@@ -46,6 +46,7 @@ export interface TelegramDeps {
    * （headless/测试快照）直接传 `() => ({ botToken, chatId })` 包装。
    */
   getConfig: () => TelegramConfig
+  isNodeSeek: (sourceId: string) => boolean
   /** 测试注入假时钟；默认 Date.now */
   now?: () => number
   /** 测试注入假 sleep；默认真睡 setTimeout */
@@ -154,6 +155,7 @@ export class TelegramNotifier implements Notifier {
   readonly id: string
   private readonly post: FetchLike
   private readonly getConfig: () => TelegramConfig
+  private readonly isNodeSeek: TelegramDeps['isNodeSeek']
   private readonly now: () => number
   private readonly sleep: (ms: number) => Promise<void>
   /** 串行队列尾部（永远是已 settle 的 promise），保证发送严格排队 */
@@ -164,6 +166,7 @@ export class TelegramNotifier implements Notifier {
     this.id = deps.id
     this.post = deps.post
     this.getConfig = deps.getConfig
+    this.isNodeSeek = deps.isNodeSeek
     this.now = deps.now ?? (() => Date.now())
     this.sleep =
       deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
@@ -257,13 +260,14 @@ export class TelegramNotifier implements Notifier {
     const previewUrl = topic?.url
     // Bot API 只支持预设样式，实际色值由 Telegram 客户端主题决定。
     const buttons = previewUrl ? [{ text: '打开原帖', url: previewUrl, style: 'primary' }] : []
-    // Telegram 不接受自定义 scheme，默认通过项目的 GitHub Pages 唤起 App。
-    const page = process.env.FW_NODEDOCK_PAGE ?? 'https://deradream.github.io/ForumWatch/nodedock.html'
-    if (page && topic && /^https:\/\/(www\.)?nodeseek\.com\/post-/.test(topic.url) && /^\d+$/.test(topic.id)) {
+    // 按来源类型判断，避免给转载 NodeSeek 链接的 RSS 推送添加按钮。
+    const page = process.env.FW_NODEDOCK_PAGE
+    if (page !== '' && topic && this.isNodeSeek(topic.sourceId) && /^\d+$/.test(topic.id)) {
       try {
-        const link = new URL(page)
+        const link = new URL(page ?? `https://go.yforward7.top/topic/${topic.id}`)
         if (link.protocol === 'https:' && !link.username && !link.password) {
-          link.hash = topic.id
+          // 兼容旧版自托管中转页的 #帖子ID 格式。
+          if (page) link.hash = topic.id
           buttons.push({ text: '从nodedock打开', url: link.href, style: 'primary' })
         }
       } catch {

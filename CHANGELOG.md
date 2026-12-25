@@ -6,6 +6,11 @@
 
 格式约定：`## [vX.Y.Z] - YYYY-MM-DD`，新增/改进/修复分组，面向使用者而非开发者。
 
+## [v0.11.15] - 2026-12-25
+
+- Telegram「从nodedock打开」按钮默认使用 `https://go.yforward7.top/topic/帖子ID`，帖子 ID 随推送动态生成。
+- 仅 NodeSeek 来源显示该按钮。RSS、V2EX 等其他来源即使链接指向 NodeSeek，也只显示「打开原帖」。
+
 ## [v0.11.14] - 2026-12-24
 
 - Telegram 的 NodeSeek 命中推送新增「从nodedock打开」，与「打开原帖」并排显示。两个按钮均使用 Telegram 原生蓝色样式。

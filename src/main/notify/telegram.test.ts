@@ -9,7 +9,7 @@ import { escapeHtml, formatHitMessage, TelegramError, TelegramNotifier } from '.
 
 const topic: Topic = {
   id: '936634',
-  sourceId: '',
+  sourceId: 'nodeseek',
   title: '出 <script>& 海尔冰箱 "9成新"',
   url: 'https://www.nodeseek.com/post-936634-1',
   author: '张三<b>',
@@ -68,6 +68,7 @@ function makeHarness(
     id: 'telegram',
     post,
     getConfig: () => cfg,
+    isNodeSeek: (id) => id === 'nodeseek',
     now: () => clock,
     sleep: async (ms) => {
       sleeps.push(ms)
@@ -239,6 +240,14 @@ describe('formatHitMessage', () => {
 describe('TelegramNotifier', () => {
   afterEach(() => { vi.unstubAllEnvs() })
 
+  it.each(['rss', 'v2ex'])('%s 即使指向 NodeSeek 也只显示原帖按钮', async (sourceId) => {
+    const h = makeHarness(() => okRes)
+    await h.notifier.sendHit({ topic: { ...topic, sourceId }, matchedKeywords: [] })
+    expect(JSON.parse(h.calls[0]?.init?.body ?? '{}').reply_markup.inline_keyboard).toEqual([[
+      { text: '打开原帖', url: topic.url, style: 'primary' }
+    ]])
+  })
+
   it('NodeDock 唤起页使用帖子 ID，保留原帖按钮', async () => {
     vi.stubEnv('FW_NODEDOCK_PAGE', 'https://example.org/open.html')
     const h = makeHarness(() => okRes)
@@ -274,7 +283,7 @@ describe('TelegramNotifier', () => {
     expect(body.reply_markup).toEqual({
       inline_keyboard: [[
         { text: '打开原帖', url: topic.url, style: 'primary' },
-        { text: '从nodedock打开', url: 'https://deradream.github.io/ForumWatch/nodedock.html#936634', style: 'primary' }
+        { text: '从nodedock打开', url: 'https://go.yforward7.top/topic/936634', style: 'primary' }
       ]]
     })
     expect(h.sleeps).toEqual([]) // 首条不等待
